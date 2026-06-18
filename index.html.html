@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapa de Identidade Pessoal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d0d0f;
+      --surface: #13131a;
+      --border: #1e1e2e;
+      --gold: #c9a84c;
+      --gold-dim: #8a6f30;
+      --text: #e8e2d4;
+      --muted: #7a7570;
+      --accent: #6b4fa0;
+      --accent-soft: #2a1f40;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── HEADER ── */
+    header {
+      width: 100%;
+      padding: 28px 32px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-circle {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold-dim), var(--accent));
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px; color: #fff; font-weight: 600;
+    }
+
+    header h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px; font-weight: 400; letter-spacing: 0.04em;
+      color: var(--text);
+    }
+
+    /* ── MAIN ── */
+    main {
+      width: 100%; max-width: 680px;
+      padding: 60px 24px 80px;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 48px;
+    }
+
+    /* ── INTRO ── */
+    .intro { text-align: center; }
+
+    .intro h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(32px, 6vw, 52px);
+      font-weight: 300; line-height: 1.15;
+      color: var(--text); margin-bottom: 16px;
+    }
+
+    .intro h2 em {
+      font-style: italic; color: var(--gold);
+    }
+
+    .intro p {
+      font-size: 15px; color: var(--muted);
+      line-height: 1.7; max-width: 480px; margin: 0 auto;
+    }
+
+    /* ── FORM ── */
+    .form-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 8px; }
+
+    label {
+      font-size: 11px; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--muted);
+    }
+
+    input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+
+    input:focus { border-color: var(--gold-dim); }
+    input::placeholder { color: var(--muted); }
+
+    .btn-gerar {
+      margin-top: 4px;
+      background: linear-gradient(135deg, var(--gold-dim), var(--gold));
+      border: none; border-radius: 10px;
+      padding: 16px 24px;
+      color: #0d0d0f; font-family: 'Inter', sans-serif;
+      font-size: 15px; font-weight: 500;
+      cursor: pointer; transition: opacity 0.2s, transform 0.15s;
+      letter-spacing: 0.02em;
+    }
+    .btn-gerar:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn-gerar:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .error-msg {
+      font-size: 13px; color: #e07070;
+      background: rgba(224,112,112,0.08);
+      border: 1px solid rgba(224,112,112,0.2);
+      border-radius: 8px; padding: 10px 14px;
+      display: none;
+    }
+
+    /* ── LOADING ── */
+    #loading {
+      display: none;
+      flex-direction: column; align-items: center; gap: 20px;
+      text-align: center;
+    }
+
+    .progress-ring {
+      width: 64px; height: 64px;
+    }
+    .progress-ring circle {
+      fill: none; stroke-width: 3;
+      stroke-linecap: round;
+      transform-origin: center;
+    }
+    .ring-bg { stroke: var(--border); }
+    .ring-fill {
+      stroke: var(--gold);
+      stroke-dasharray: 170;
+      stroke-dashoffset: 170;
+      transform: rotate(-90deg);
+      transition: stroke-dashoffset 0.4s ease;
+    }
+
+    .loading-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 18px; color: var(--muted);
+      font-style: italic;
+    }
+
+    /* ── RESULTADO ── */
+    #resultado { display: none; width: 100%; }
+
+    .result-header {
+      display: flex; align-items: center;
+      justify-content: space-between; margin-bottom: 28px;
+      flex-wrap: wrap; gap: 12px;
+    }
+
+    .result-header h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 26px; font-weight: 400;
+    }
+
+    .result-header h3 span { color: var(--gold); }
+
+    .btn-novo {
+      background: none; border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 16px;
+      color: var(--muted); cursor: pointer;
+      font-size: 13px; font-family: 'Inter', sans-serif;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-novo:hover { border-color: var(--gold-dim); color: var(--text); }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex; gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px;
+      margin-bottom: 24px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      flex: 1; min-width: 110px;
+      background: none; border: none;
+      border-radius: 9px; padding: 10px 14px;
+      color: var(--muted); cursor: pointer;
+      font-size: 12px; font-family: 'Inter', sans-serif;
+      white-space: nowrap;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-soft);
+      color: var(--text);
+      border: 1px solid var(--accent);
+    }
+
+    /* ── TAB CONTENT ── */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: flex; flex-direction: column; gap: 20px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 30px;
+    }
+
+    .card-label {
+      font-size: 10px; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--gold-dim);
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px; font-weight: 600;
+      margin-bottom: 14px; color: var(--text);
+    }
+
+    .card-body {
+      font-size: 14px; line-height: 1.8;
+      color: #b8b0a4;
+    }
+
+    .card-body p { margin-bottom: 10px; }
+    .card-body p:last-child { margin-bottom: 0; }
+
+    .number-badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--gold);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px; font-weight: 600;
+      padding: 6px 18px; border-radius: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+    .tag {
+      background: var(--accent-soft);
+      border: 1px solid rgba(107,79,160,0.4);
+      border-radius: 20px; padding: 5px 14px;
+      font-size: 12px; color: #c4b0e8;
+    }
+
+    .divider {
+      height: 1px; background: var(--border);
+      margin: 4px 0;
+    }
+
+    /* ── PLANO 90 DIAS ── */
+    .month-block { margin-bottom: 8px; }
+
+    .month-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 17px; color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .week-item {
+      display: flex; gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px; line-height: 1.6;
+      color: #b8b0a4;
+    }
+    .week-item:last-child { border-bottom: none; }
+
+    .week-num {
+      flex-shrink: 0;
+      font-size: 10px; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--muted);
+      padding-top: 2px; min-width: 50px;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      margin-top: auto; padding: 24px;
+      font-size: 12px; color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      .form-card { padding: 24px 20px; }
+      .card { padding: 22px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-circle">M</div>
+  <h1>Mapa de Identidade</h1>
+</header>
+
+<main>
+  <!-- INTRO -->
+  <div class="intro">
+    <h2>Descobre a tua<br /><em>essência única</em></h2>
+    <p>Uma leitura simbólica, comportamental e prática sobre os teus talentos, desafios e ciclos de vida.</p>
+  </div>
+
+  <!-- FORM -->
+  <div class="form-card" id="formCard">
+    <div class="field">
+      <label for="nomeInput">Nome completo</label>
+      <input id="nomeInput" type="text" placeholder="Escreve o teu nome completo" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="nascInput">Data de nascimento</label>
+      <input id="nascInput" type="date" />
+    </div>
+    <div class="error-msg" id="errorMsg">⚠ Preenche o teu nome completo e a data de nascimento.</div>
+    <button class="btn-gerar" id="btnGerar" onclick="gerarMapa()">Gerar o Meu Mapa →</button>
+  </div>
+
+  <!-- LOADING -->
+  <div id="loading">
+    <svg class="progress-ring" viewBox="0 0 64 64">
+      <circle class="ring-bg" cx="32" cy="32" r="27" />
+      <circle class="ring-fill" id="ringFill" cx="32" cy="32" r="27" />
+    </svg>
+    <div class="loading-text" id="loadingText">A iniciar a leitura do teu nome…</div>
+  </div>
+
+  <!-- RESULTADO -->
+  <div id="resultado">
+    <div class="result-header">
+      <h3>Mapa de <span id="nomeDisplay">—</span></h3>
+      <button class="btn-novo" onclick="novoMapa()">← Novo mapa</button>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="mudarTab(0)">📔 Essência</button>
+      <button class="tab-btn" onclick="mudarTab(1)">⚡ Talentos & Desafios</button>
+      <button class="tab-btn" onclick="mudarTab(2)">🔄 Ciclos & Vocação</button>
+      <button class="tab-btn" onclick="mudarTab(3)">📅 Plano 90 Dias</button>
+    </div>
+
+    <!-- TAB 0: ESSÊNCIA -->
+    <div class="tab-panel active" id="tab0">
+      <div class="card">
+        <div class="card-label">Número de Destino</div>
+        <div class="number-badge" id="numDestino">—</div>
+        <div class="card-title" id="tituloDestino">—</div>
+        <div class="card-body" id="textoDestino">—</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Número da Alma</div>
+        <div class="number-badge" id="numAlma">—</div>
+        <div class="card-title" id="tituloAlma">—</div>
+        <div class="card-body" id="textoAlma">—</div>
+      </div>
+    </div>
+
+    <!-- TAB 1: TALENTOS & DESAFIOS -->
+    <div class="tab-panel" id="tab1">
+      <div class="card">
+        <div class="card-label">Os teus dons naturais</div>
+        <div class="card-title">Talentos</div>
+        <div class="card-body" id="textoTalentos">—</div>
+        <div class="tag-list" id="tagsTalentos"></div>
+      </div>
+      <div class="divider"></div>
+      <div class="card">
+        <div class="card-label">Áreas de crescimento</div>
+        <div class="card-title">Desafios</div>
+        <div class="card-body" id="textoDesafios">—</div>
+        <div class="tag-list" id="tagsDesafios"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: CICLOS & VOCAÇÃO -->
+    <div class="tab-panel" id="tab2">
+      <div class="card">
+        <div class="card-label">Ano Pessoal</div>
+        <div class="number-badge" id="numAnoPessoal">—</div>
+        <div class="card-title" id="tituloAnoPessoal">—</div>
+        <div class="card-body" id="textoAnoPessoal">—</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Vocação & Propósito</div>
+        <div class="card-title" id="tituloVocacao">—</div>
+        <div class="card-body" id="textoVocacao">—</div>
+      </div>
+    </div>
+
+    <!-- TAB 3: PLANO 90 DIAS -->
+    <div class="tab-panel" id="tab3">
+      <div class="card">
+        <div class="card-label">O teu plano de ação pessoal</div>
+        <div class="card-title">Próximos 90 dias</div>
+        <div id="plano90"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>Mapa de Identidade Pessoal · Uso pessoal</footer>
+
+<script>
+// ── NUMEROLOGIA ──────────────────────────────────────────────────────────────
+
+function somaDigitos(n) {
+  while (n > 9 && n !== 11 && n !== 22 && n !== 33) {
+    n = String(n).split('').reduce((a, d) => a + parseInt(d), 0);
+  }
+  return n;
+}
+
+function letraParaNum(l) {
+  const t = {
+    A:1,B:2,C:3,D:4,E:5,F:6,G:7,H:8,I:9,
+    J:1,K:2,L:3,M:4,N:5,O:6,P:7,Q:8,R:9,
+    S:1,T:2,U:3,V:4,W:5,X:6,Y:7,Z:8
+  };
+  return t[l.toUpperCase()] || 0;
+}
+
+function calcDestino(nome) {
+  const total = nome.toUpperCase().replace(/[^A-Z]/g,'')
+    .split('').reduce((a,l) => a + letraParaNum(l), 0);
+  return somaDigitos(total);
+}
+
+const vogais = new Set(['A','E','I','O','U']);
+
+function calcAlma(nome) {
+  const total = nome.toUpperCase().replace(/[^A-Z]/g,'')
+    .split('').filter(l => vogais.has(l))
+    .reduce((a,l) => a + letraParaNum(l), 0);
+  return somaDigitos(total);
+}
+
+function calcAnoPessoal(dataNasc) {
+  const [ano, mes, dia] = dataNasc.split('-');
+  const anoAtual = new Date().getFullYear();
+  return somaDigitos(parseInt(dia) + parseInt(mes) + anoAtual);
+}
+
+// ── DADOS DE INTERPRETAÇÃO ───────────────────────────────────────────────────
+
+const DESTINO = {
+  1: { titulo: 'O Pioneiro', texto: 'Nasceste para liderar e inovar. A tua energia é de iniciativa e independência — trazes novas ideias ao mundo e abres caminhos onde outros ainda não olharam. O desafio é equilibrar a força de vontade com a escuta.' },
+  2: { titulo: 'O Diplomata', texto: 'A tua missão é construir pontes e criar harmonia. Tens uma sensibilidade aguçada para as emoções dos outros e um dom natural para a mediação. Cresces em ambientes de cooperação e parceria.' },
+  3: { titulo: 'O Criativo', texto: 'Expressão, alegria e comunicação são o teu combustível. Nasceste para inspirar e elevar os outros através da tua criatividade — seja pela palavra, arte, ou presença. Quando te expressas livremente, floresces.' },
+  4: { titulo: 'O Construtor', texto: 'Estabilidade, estrutura e trabalho dedicado definem o teu percurso. Tens o dom de transformar visões em realidades concretas. O teu propósito é construir fundações sólidas — na família, no trabalho, na comunidade.' },
+  5: { titulo: 'O Libertador', texto: 'Liberdade, aventura e mudança são a tua essência. Precisas de variedade e estimulação para florescer. O teu propósito é quebrar velhos padrões e abrir a mente dos outros para novas possibilidades.' },
+  6: { titulo: 'O Guardião', texto: 'Amor, responsabilidade e cuidado definem a tua missão. Tens um coração generoso e um forte sentido de dever para com os que amas. O teu propósito passa por criar beleza, harmonia e nutrição emocional.' },
+  7: { titulo: 'O Buscador', texto: 'Sabedoria, análise e espiritualidade são os teus pilares. Tens uma mente profunda e introspetiva, sempre em busca de verdades mais profundas. O teu propósito é descobrir, compreender e partilhar conhecimento.' },
+  8: { titulo: 'O Realizador', texto: 'Poder, abundância e liderança marcam o teu destino. Tens uma capacidade inata para os negócios e para transformar esforço em resultados concretos. O teu propósito é manifestar prosperidade e inspirar pelo exemplo.' },
+  9: { titulo: 'O Humanitário', texto: 'Compaixão, sabedoria e serviço ao mundo definem a tua missão. Tens uma visão ampla da humanidade e um desejo genuíno de contribuir para um mundo mais justo. O teu propósito é guardar, ensinar e transformar.' },
+  11: { titulo: 'O Iluminador', texto: 'Número Mestre. Tens uma intuição elevada e uma ligação profunda ao invisível. Nasceste para inspirar e elevar a consciência coletiva. Quando confias na tua voz interior, tornas-te uma luz para os outros.' },
+  22: { titulo: 'O Construtor Mestre', texto: 'Número Mestre. Tens a capacidade de construir algo duradouro e de grande impacto no mundo. Combinas visão espiritual com praticidade. O teu propósito é materializar sonhos grandes em realidades concretas.' },
+};
+
+const ALMA = {
+  1: { titulo: 'Independência interior', texto: 'No fundo, anseias por autonomia e originalidade. A tua alma quer ser única e autêntica.' },
+  2: { titulo: 'Harmonia e amor', texto: 'A tua alma deseja paz, união e ligação profunda com os outros. Precisas de sentir que pertences.' },
+  3: { titulo: 'Expressão e alegria', texto: 'A tua alma quer criar, brincar e partilhar. Sentes-te mais vivo quando te expressas livremente.' },
+  4: { titulo: 'Segurança e ordem', texto: 'A tua alma procura estabilidade e fundações sólidas. Precisas de sentir que tens chão firme sob os pés.' },
+  5: { titulo: 'Liberdade e aventura', texto: 'A tua alma deseja explorar e sentir o mundo em toda a sua diversidade. A rotina oprime-te.' },
+  6: { titulo: 'Amor e família', texto: 'A tua alma quer amar e ser amada, cuidar e nutrir. O lar é o teu templo.' },
+  7: { titulo: 'Sabedoria e silêncio', texto: 'A tua alma precisa de profundidade e introspecção. Buscas o significado por trás das aparências.' },
+  8: { titulo: 'Poder e conquista', texto: 'A tua alma quer realizar, conseguir e prosperar. Sentes-te vivo quando superas desafios.' },
+  9: { titulo: 'Compaixão e entrega', texto: 'A tua alma deseja servir e contribuir. Sentes-te pleno quando ajudas e elevas os outros.' },
+  11: { titulo: 'Inspiração e luz', texto: 'A tua alma é profundamente intuitiva e espiritual. Anseias por um propósito mais elevado.' },
+  22: { titulo: 'Visão e impacto', texto: 'A tua alma quer deixar uma marca duradoura. Aspiras a construir algo que transcenda a tua vida.' },
+};
+
+const ANO_PESSOAL = {
+  1: { titulo: 'Ano de Novos Começos', texto: 'Este é o momento de plantar sementes, iniciar projetos e tomar decisões corajosas. A energia é de arranque e renovação.' },
+  2: { titulo: 'Ano de Paciência e Parcerias', texto: 'Este ano pede equilíbrio, colaboração e sensibilidade. Foca-te nas tuas relações e desenvolve a tua intuição.' },
+  3: { titulo: 'Ano de Expressão e Crescimento', texto: 'Criatividade, alegria e comunicação estão em destaque. Partilha a tua voz, expande a tua rede e aproveita as oportunidades sociais.' },
+  4: { titulo: 'Ano de Trabalho e Estrutura', texto: 'É altura de construir, organizar e estabelecer bases sólidas. O esforço consistente agora cria estabilidade duradoura.' },
+  5: { titulo: 'Ano de Mudança e Liberdade', texto: 'Transições, viagens e oportunidades inesperadas marcam este ciclo. Abraça a mudança com confiança.' },
+  6: { titulo: 'Ano de Responsabilidade e Amor', texto: 'A família, o lar e o cuidado dos outros estão em foco. É um ano de entrega, harmonia e comprometimento.' },
+  7: { titulo: 'Ano de Introspecção e Sabedoria', texto: 'Um ano mais interior e espiritual. Aprofunda o teu autoconhecimento, estuda e reflete sobre o teu caminho.' },
+  8: { titulo: 'Ano de Poder e Abundância', texto: 'Oportunidades financeiras e profissionais estão a chegar. Toma decisões estratégicas e confia na tua capacidade de realização.' },
+  9: { titulo: 'Ano de Conclusão e Entrega', texto: 'Ciclos encerram-se. É tempo de soltar o que já não serve, perdoar e preparar o terreno para um novo começo.' },
+};
+
+const VOCACOES = {
+  1: { titulo: 'Empreendedorismo & Liderança', texto: 'O teu caminho profissional floresce quando tens autonomia para inovar. Negócios próprios, gestão, criação de projetos e liderança de equipas são os teus terrenos naturais.' },
+  2: { titulo: 'Consultoria & Apoio', texto: 'Tens o dom de ouvir e apoiar. Psicologia, coaching, mediação, ensino e trabalho em equipa são áreas onde o teu talento brilha.' },
+  3: { titulo: 'Comunicação & Artes', texto: 'Expressão é a tua vocação. Escrita, teatro, marketing, design, ensino e qualquer área que envolva comunicar com impacto.' },
+  4: { titulo: 'Engenharia & Gestão', texto: 'A tua força está em organizar e construir. Arquitetura, engenharia, contabilidade, administração e gestão de projetos são caminhos naturais.' },
+  5: { titulo: 'Viagens & Inovação', texto: 'Precisas de movimento e variedade. Turismo, jornalismo, vendas, tecnologia e qualquer área em constante mudança alimentam-te.' },
+  6: { titulo: 'Saúde & Bem-estar', texto: 'Cuidar é o teu propósito. Medicina, nutrição, psicologia, educação, trabalho social e design de ambientes são a tua vocação.' },
+  7: { titulo: 'Investigação & Espiritualidade', texto: 'A tua mente profunda prospera na pesquisa. Ciência, filosofia, espiritualidade, escrita analítica e tecnologia são os teus domínios.' },
+  8: { titulo: 'Negócios & Finanças', texto: 'Realizas-te na gestão de recursos e poder. Finanças, negócios, direito, imobiliário e liderança executiva são o teu terreno.' },
+  9: { titulo: 'Serviço & Humanidades', texto: 'O teu coração está no serviço ao outro. ONGs, medicina, arte, educação, espiritualidade e trabalho humanitário dão sentido à tua vida.' },
+};
+
+const TALENTOS_POR_NUM = {
+  1: { tags: ['Iniciativa','Liderança','Determinação','Criatividade'], desafioTags: ['Impaciência','Rigidez','Dificuldade de delegar'] },
+  2: { tags: ['Empatia','Diplomacia','Cooperação','Intuição'], desafioTags: ['Indecisão','Dependência emocional','Evitar conflitos'] },
+  3: { tags: ['Criatividade','Comunicação','Otimismo','Carisma'], desafioTags: ['Dispersão','Superficialidade','Dificuldade de foco'] },
+  4: { tags: ['Organização','Disciplina','Fiabilidade','Pragmatismo'], desafioTags: ['Rigidez','Resistência à mudança','Perfeccionismo'] },
+  5: { tags: ['Adaptabilidade','Curiosidade','Versatilidade','Energia'], desafioTags: ['Inconstância','Fuga ao compromisso','Excesso de impulso'] },
+  6: { tags: ['Amor','Responsabilidade','Harmonia','Dedicação'], desafioTags: ['Auto-sacrifício excessivo','Controlo','Dificuldade de receber'] },
+  7: { tags: ['Sabedoria','Análise','Intuição','Profundidade'], desafioTags: ['Isolamento','Desconfiança','Perfeccionismo intelectual'] },
+  8: { tags: ['Ambição','Liderança','Poder','Determinação'], desafioTags: ['Workaholism','Intolerância','Materialismo'] },
+  9: { tags: ['Compaixão','Criatividade','Sabedoria','Generosidade'], desafioTags: ['Dificuldade de soltar','Idealismo excessivo','Auto-negligência'] },
+  11: { tags: ['Intuição elevada','Inspiração','Sensibilidade','Visão'], desafioTags: ['Ansiedade','Auto-dúvida','Hipersensibilidade'] },
+  22: { tags: ['Visão estratégica','Poder de manifestação','Liderança','Persistência'], desafioTags: ['Pressão autoimposta','Medo de falhar','Excesso de responsabilidade'] },
+};
+
+function gerarPlano90(num) {
+  const meses = [
+    {
+      titulo: 'Mês 1 — Clareza e Intenção',
+      semanas: [
+        { num: 'Sem 1', texto: 'Define 3 intenções principais para este ciclo. Escreve-as e coloca-as num lugar visível.' },
+        { num: 'Sem 2', texto: 'Identifica os hábitos que te travam. Escolhe um para trabalhar este mês.' },
+        { num: 'Sem 3', texto: 'Cria uma rotina matinal de 15 minutos para centrar a tua energia diariamente.' },
+        { num: 'Sem 4', texto: 'Avalia o que funcionou. Celebra um progresso, por pequeno que seja.' },
+      ]
+    },
+    {
+      titulo: 'Mês 2 — Ação e Estrutura',
+      semanas: [
+        { num: 'Sem 5', texto: 'Escolhe o projeto mais importante e dá o primeiro passo concreto.' },
+        { num: 'Sem 6', texto: 'Elimina uma distração recorrente da tua semana. Protege o teu tempo.' },
+        { num: 'Sem 7', texto: 'Procura um mentor, livro ou curso alinhado com o teu propósito de vida.' },
+        { num: 'Sem 8', texto: 'Faz uma avaliação honesta: o que estás a evitar? Enfrenta isso esta semana.' },
+      ]
+    },
+    {
+      titulo: 'Mês 3 — Integração e Expansão',
+      semanas: [
+        { num: 'Sem 9', texto: 'Partilha o teu progresso com alguém de confiança. A visibilidade cria compromisso.' },
+        { num: 'Sem 10', texto: 'Aprofunda o autoconhecimento: escreve sobre quem te tornaste neste ciclo.' },
+        { num: 'Sem 11', texto: 'Planeia o próximo passo além dos 90 dias. Onde queres estar em 6 meses?' },
+        { num: 'Sem 12', texto: 'Celebra o ciclo completo. Reconhece a tua evolução com gratidão e intenção.' },
+      ]
+    }
+  ];
+  return meses;
+}
+
+// ── GERAÇÃO DO MAPA ──────────────────────────────────────────────────────────
+
+let tabAtual = 0;
+
+function mudarTab(i) {
+  document.querySelectorAll('.tab-btn').forEach((b, j) => b.classList.toggle('active', j === i));
+  document.querySelectorAll('.tab-panel').forEach((p, j) => p.classList.toggle('active', j === i));
+  tabAtual = i;
+}
+
+const loadingMsgs = [
+  'A iniciar a leitura do teu nome…',
+  'A calcular os teus números vitais…',
+  'A interpretar os teus ciclos de vida…',
+  'A preparar o teu mapa pessoal…',
+];
+
+async function gerarMapa() {
+  const nome = document.getElementById('nomeInput').value.trim();
+  const nasc = document.getElementById('nascInput').value;
+  const errEl = document.getElementById('errorMsg');
+
+  if (!nome || !nasc) {
+    errEl.style.display = 'block';
+    return;
+  }
+  errEl.style.display = 'none';
+
+  // mostrar loading
+  document.getElementById('formCard').style.display = 'none';
+  const loadingEl = document.getElementById('loading');
+  loadingEl.style.display = 'flex';
+
+  const ring = document.getElementById('ringFill');
+  const txtEl = document.getElementById('loadingText');
+  let progress = 0;
+  let msgIdx = 0;
+  txtEl.textContent = loadingMsgs[0];
+
+  const interval = setInterval(() => {
+    progress += 2;
+    ring.style.strokeDashoffset = 170 - (170 * progress / 100);
+    if (progress % 25 === 0 && msgIdx < loadingMsgs.length - 1) {
+      msgIdx++;
+      txtEl.textContent = loadingMsgs[msgIdx];
+    }
+    if (progress >= 100) {
+      clearInterval(interval);
+      setTimeout(() => mostrarResultado(nome, nasc), 300);
+    }
+  }, 20);
+}
+
+function mostrarResultado(nome, nasc) {
+  const nDest = calcDestino(nome);
+  const nAlma = calcAlma(nome);
+  const nAnoPessoal = calcAnoPessoal(nasc);
+  const nVoc = nDest > 9 ? nDest % 9 || 9 : nDest;
+
+  const destInfo = DESTINO[nDest] || DESTINO[9];
+  const almaInfo = ALMA[nAlma] || ALMA[9];
+  const anoInfo = ANO_PESSOAL[nAnoPessoal] || ANO_PESSOAL[9];
+  const vocInfo = VOCACOES[nVoc] || VOCACOES[9];
+  const talInfo = TALENTOS_POR_NUM[nDest] || TALENTOS_POR_NUM[9];
+
+  // Nome
+  const primeiro = nome.split(' ')[0];
+  document.getElementById('nomeDisplay').textContent = primeiro;
+
+  // Essência
+  document.getElementById('numDestino').textContent = nDest;
+  document.getElementById('tituloDestino').textContent = destInfo.titulo;
+  document.getElementById('textoDestino').innerHTML = `<p>${destInfo.texto}</p>`;
+  document.getElementById('numAlma').textContent = nAlma;
+  document.getElementById('tituloAlma').textContent = almaInfo.titulo;
+  document.getElementById('textoAlma').innerHTML = `<p>${almaInfo.texto}</p>`;
+
+  // Talentos & desafios
+  document.getElementById('textoTalentos').innerHTML = '<p>Os teus números revelam dons que carregas desde o nascimento. Reconhece-os e cultiva-os.</p>';
+  document.getElementById('textoDesafios').innerHTML = '<p>Estes padrões são convites ao crescimento — não fraquezas, mas oportunidades de evolução consciente.</p>';
+  const tagT = document.getElementById('tagsTalentos');
+  tagT.innerHTML = '';
+  talInfo.tags.forEach(t => { const s = document.createElement('span'); s.className = 'tag'; s.textContent = t; tagT.appendChild(s); });
+  const tagD = document.getElementById('tagsDesafios');
+  tagD.innerHTML = '';
+  talInfo.desafioTags.forEach(t => { const s = document.createElement('span'); s.className = 'tag'; s.textContent = t; tagD.appendChild(s); });
+
+  // Ciclos & Vocação
+  document.getElementById('numAnoPessoal').textContent = nAnoPessoal;
+  document.getElementById('tituloAnoPessoal').textContent = anoInfo.titulo;
+  document.getElementById('textoAnoPessoal').innerHTML = `<p>${anoInfo.texto}</p>`;
+  document.getElementById('tituloVocacao').textContent = vocInfo.titulo;
+  document.getElementById('textoVocacao').innerHTML = `<p>${vocInfo.texto}</p>`;
+
+  // Plano 90 dias
+  const plano = gerarPlano90(nDest);
+  const planoEl = document.getElementById('plano90');
+  planoEl.innerHTML = '';
+  plano.forEach(mes => {
+    const mb = document.createElement('div');
+    mb.className = 'month-block';
+    const mt = document.createElement('div');
+    mt.className = 'month-title';
+    mt.textContent = mes.titulo;
+    mb.appendChild(mt);
+    mes.semanas.forEach(s => {
+      const wi = document.createElement('div');
+      wi.className = 'week-item';
+      wi.innerHTML = `<span class="week-num">${s.num}</span><span>${s.texto}</span>`;
+      mb.appendChild(wi);
+    });
+    planoEl.appendChild(mb);
+  });
+
+  // Mostrar resultado
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('resultado').style.display = 'block';
+  mudarTab(0);
+}
+
+function novoMapa() {
+  document.getElementById('resultado').style.display = 'none';
+  document.getElementById('formCard').style.display = 'flex';
+  document.getElementById('nomeInput').value = '';
+  document.getElementById('nascInput').value = '';
+}
+</script>
+</body>
+</html>
